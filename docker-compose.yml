@@ -1,0 +1,33 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: codepilot-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-codepilot}
+      MYSQL_USER: ${MYSQL_USER:-codepilot}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-codepilot_pass}
+    ports:
+      - "${MYSQL_PORT:-3307}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-rootpassword}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  sandbox-python:
+    build:
+      context: ./backend
+      dockerfile: docker/python-sandbox.Dockerfile
+    image: ${SANDBOX_PYTHON_IMAGE:-codepilot-sandbox-python:3.11}
+    profiles: ["sandbox"]
+
+volumes:
+  mysql_data:
